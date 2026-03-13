@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hostel Manager – CampusIQ</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><div class="logo-icon" style="background:var(--grad-warning)">🏠</div><span>CampusIQ</span></div>
+      <div class="sidebar-subtitle">Hostel Manager Portal</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Management</div>
+      <div class="nav-item active" data-target="rooms"><span class="nav-icon">🏠</span> Room Allocation</div>
+      <div class="nav-item" data-target="energy-h"><span class="nav-icon">⚡</span> Energy Usage</div>
+      <div class="nav-item" data-target="maintenance"><span class="nav-icon">🔧</span> Maintenance</div>
+      <div class="nav-item" data-target="mess"><span class="nav-icon">🍽️</span> Mess Analytics</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" style="background:var(--grad-warning);color:#000">RM</div>
+        <div class="user-info"><div class="name">Ramesh Mishra</div><div class="role">Hostel Manager</div></div>
+      </div>
+      <a href="index.html" class="btn btn-ghost btn-sm w-full" style="margin-top:.5rem">← Back to Home</a>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="top-bar">
+      <div>
+        <div class="page-title">Hostel & Resource Management</div>
+        <div class="page-subtitle">Smart allocation · Energy monitoring · Maintenance tracking</div>
+      </div>
+      <div class="top-bar-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openModal('allocModal')">+ Allocate Room</button>
+        <button class="btn btn-primary btn-sm" onclick="refreshHostel()">🔄 Refresh</button>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- ROOMS -->
+      <section id="rooms" class="page-section">
+        <div class="stats-grid mb-2">
+          <div class="stat-card blue"><div class="stat-label">Total Rooms</div><div class="stat-value blue" id="h-total">—</div><div class="stat-icon">🏠</div></div>
+          <div class="stat-card red"><div class="stat-label">Full</div><div class="stat-value red" id="h-full">—</div><div class="stat-change down">At capacity</div><div class="stat-icon">🔴</div></div>
+          <div class="stat-card yellow"><div class="stat-label">Partially Occupied</div><div class="stat-value yellow" id="h-partial">—</div><div class="stat-icon">🟡</div></div>
+          <div class="stat-card green"><div class="stat-label">Vacant</div><div class="stat-value green" id="h-vacant">—</div><div class="stat-change up">Available</div><div class="stat-icon">🟢</div></div>
+          <div class="stat-card cyan"><div class="stat-label">Occupancy Rate</div><div class="stat-value cyan" id="h-occ">—</div><div class="stat-icon">📊</div></div>
+        </div>
+
+        <div class="grid-2 mb-2">
+          <div class="card">
+            <div class="section-header"><div class="section-title"><span class="dot dot-yellow"></span> Occupancy by Block</div></div>
+            <div class="chart-container chart-container-sm"><canvas id="blockChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="section-header"><div class="section-title"><span class="dot dot-blue"></span> Room Status Distribution</div></div>
+            <div class="chart-container chart-container-sm"><canvas id="statusChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title"><span class="dot dot-green"></span> Room Grid (Interactive)</div>
+            <div style="display:flex;gap:.5rem;align-items:center">
+              <div class="flex gap-1" style="font-size:.7rem">
+                <span style="color:#22c55e">● Vacant</span>
+                <span style="color:#eab308;margin-left:.5rem">● Partial</span>
+                <span style="color:#ef4444;margin-left:.5rem">● Full</span>
+              </div>
+              <select id="block-filter" class="form-select" style="width:120px" onchange="filterRooms()">
+                <option value="">All Blocks</option>
+                <option>A</option><option>B</option><option>C</option><option>D</option>
+              </select>
+            </div>
+          </div>
+          <div class="room-grid" id="room-grid" style="margin-top:.75rem">
+            <div class="loading-state"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ENERGY -->
+      <section id="energy-h" class="page-section" style="display:none">
+        <h2 class="mb-2">Energy Management</h2>
+        <div class="stats-grid mb-2">
+          <div class="stat-card yellow"><div class="stat-label">Block A Today</div><div class="stat-value yellow" id="he-a">—</div><div class="stat-change">kWh</div><div class="stat-icon">⚡</div></div>
+          <div class="stat-card cyan"><div class="stat-label">Block B Today</div><div class="stat-value cyan" id="he-b">—</div><div class="stat-change">kWh</div><div class="stat-icon">⚡</div></div>
+          <div class="stat-card blue"><div class="stat-label">Block C Today</div><div class="stat-value blue" id="he-c">—</div><div class="stat-change">kWh</div><div class="stat-icon">⚡</div></div>
+          <div class="stat-card green"><div class="stat-label">Block D Today</div><div class="stat-value green" id="he-d">—</div><div class="stat-change">kWh</div><div class="stat-icon">⚡</div></div>
+        </div>
+        <div class="card mb-2">
+          <div class="section-header">
+            <div class="section-title"><span class="dot dot-yellow"></span> Energy Trend — Last 14 Days</div>
+            <span class="badge badge-high">🔺 Anomalies shown in red</span>
+          </div>
+          <div class="chart-container chart-container-lg"><canvas id="h-energyLine"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-header"><div class="section-title"><span class="dot dot-blue"></span> Peak Usage Hours</div></div>
+          <div class="chart-container"><canvas id="h-peakHours"></canvas></div>
+        </div>
+      </section>
+
+      <!-- MAINTENANCE -->
+      <section id="maintenance" class="page-section" style="display:none">
+        <div class="section-header mb-2">
+          <h2>Maintenance Requests</h2>
+          <button class="btn btn-primary btn-sm" onclick="openModal('maintModal')">+ New Request</button>
+        </div>
+        <div class="stats-grid mb-2">
+          <div class="stat-card red"><div class="stat-label">Open</div><div class="stat-value red" id="m-open">—</div><div class="stat-icon">🔧</div></div>
+          <div class="stat-card yellow"><div class="stat-label">In Progress</div><div class="stat-value yellow" id="m-prog">—</div><div class="stat-icon">⚙️</div></div>
+          <div class="stat-card green"><div class="stat-label">Resolved</div><div class="stat-value green" id="m-done">—</div><div class="stat-icon">✅</div></div>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Room</th><th>Block</th><th>Issue</th><th>Priority</th><th>Status</th></tr></thead>
+              <tbody id="maint-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- MESS -->
+      <section id="mess" class="page-section" style="display:none">
+        <h2 class="mb-2">Mess & Facility Analytics</h2>
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-header"><div class="section-title"><span class="dot dot-blue"></span> Average Daily Attendance</div></div>
+            <div class="chart-container"><canvas id="messChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="section-header"><div class="section-title"><span class="dot dot-green"></span> Meal Preference Split</div></div>
+            <div class="chart-container"><canvas id="mealChart"></canvas></div>
+          </div>
+        </div>
+        <div class="card mt-2">
+          <div class="section-header"><div class="section-title"><span class="dot dot-yellow"></span> Weekly Mess Forecast</div></div>
+          <div class="chart-container"><canvas id="messWeek"></canvas></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- Allocate Room Modal -->
+<div class="modal-overlay" id="allocModal">
+  <div class="modal">
+    <div class="modal-header"><h3>🏠 Allocate Room</h3><button class="modal-close" onclick="closeModal('allocModal')">✕</button></div>
+    <div class="form-group"><label class="form-label">Student ID</label><input type="number" id="al-sid" class="form-input" placeholder="e.g. 5" /></div>
+    <div class="form-group"><label class="form-label">Room Number</label><input id="al-room" class="form-input" placeholder="e.g. B204" /></div>
+    <div style="display:flex;gap:.75rem">
+      <button class="btn btn-ghost flex-1" onclick="closeModal('allocModal')">Cancel</button>
+      <button class="btn btn-primary flex-1" onclick="allocateRoom()">Allocate ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- Maintenance Modal -->
+<div class="modal-overlay" id="maintModal">
+  <div class="modal">
+    <div class="modal-header"><h3>🔧 New Maintenance Request</h3><button class="modal-close" onclick="closeModal('maintModal')">✕</button></div>
+    <div class="form-group"><label class="form-label">Room No.</label><input id="mt-room" class="form-input" placeholder="e.g. A301" /></div>
+    <div class="form-group"><label class="form-label">Block</label>
+      <select id="mt-block" class="form-select"><option>A</option><option>B</option><option>C</option><option>D</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">Issue</label><input id="mt-issue" class="form-input" placeholder="Describe the issue" /></div>
+    <div class="form-group"><label class="form-label">Priority</label>
+      <select id="mt-priority" class="form-select"><option>Normal</option><option>High</option><option>Urgent</option></select>
+    </div>
+    <div style="display:flex;gap:.75rem">
+      <button class="btn btn-ghost flex-1" onclick="closeModal('maintModal')">Cancel</button>
+      <button class="btn btn-danger flex-1" onclick="submitMaintenance()">Submit Request</button>
+    </div>
+  </div>
+</div>
+
+<!-- Room Detail Modal -->
+<div class="modal-overlay" id="roomModal">
+  <div class="modal">
+    <div class="modal-header"><h3 id="room-modal-title">Room Detail</h3><button class="modal-close" onclick="closeModal('roomModal')">✕</button></div>
+    <div id="room-modal-body"></div>
+  </div>
+</div>
+
+<script>
+let allRooms=[];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  initSidebarNav();
+  await refreshHostel();
+  drawMessCharts();
+});
+
+async function refreshHostel() {
+  await Promise.all([loadRooms(), loadEnergyH(), loadMaintenance()]);
+}
+
+// ── Rooms ────────────────────────────────────────────────────
+async function loadRooms() {
+  const data=await fetchAPI('/rooms');
+  if(!data)return;
+  allRooms=data;
+  const total=data.length;
+  const full=data.filter(r=>r.status==='Full').length;
+  const partial=data.filter(r=>r.status==='Partial').length;
+  const vacant=data.filter(r=>r.status==='Vacant').length;
+  const occPct=Math.round(((total-vacant)/total)*100);
+
+  animateCount(document.getElementById('h-total'),total);
+  animateCount(document.getElementById('h-full'),full);
+  animateCount(document.getElementById('h-partial'),partial);
+  animateCount(document.getElementById('h-vacant'),vacant);
+  animateCount(document.getElementById('h-occ'),occPct,'%');
+
+  renderRoomGrid(data);
+
+  // Per-block occupancy
+  const blocks={};
+  data.forEach(r=>{
+    if(!blocks[r.block])blocks[r.block]={total:0,occupied:0};
+    blocks[r.block].total++;
+    blocks[r.block].occupied+=r.occupied>0?1:0;
+  });
+  new Chart(document.getElementById('blockChart'),{
+    type:'bar',
+    data:{labels:Object.keys(blocks).map(b=>`Block ${b}`),
+      datasets:[{label:'Occupied',data:Object.values(blocks).map(b=>b.occupied),backgroundColor:'rgba(234,179,8,.7)',borderRadius:6},
+                {label:'Vacant',data:Object.values(blocks).map(b=>b.total-b.occupied),backgroundColor:'rgba(34,197,94,.5)',borderRadius:6}]},
+    options:{...CHART_DEFAULTS,scales:{...CHART_DEFAULTS.scales,x:{...CHART_DEFAULTS.scales.x,stacked:true},y:{...CHART_DEFAULTS.scales.y,stacked:true}}}
+  });
+  new Chart(document.getElementById('statusChart'),{
+    type:'doughnut',
+    data:{labels:['Full','Partial','Vacant'],datasets:[{data:[full,partial,vacant],
+      backgroundColor:['rgba(239,68,68,.75)','rgba(234,179,8,.75)','rgba(34,197,94,.7)'],borderWidth:0,hoverOffset:8}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+      plugins:{legend:{position:'right',labels:{color:'#94a3b8',font:{family:'Inter'},padding:12}}}}
+  });
+}
+
+function renderRoomGrid(data) {
+  const g=document.getElementById('room-grid');
+  g.innerHTML=data.map(r=>`
+    <div class="room-cell ${r.status.toLowerCase()}" onclick="showRoomDetail('${r.room_no}')">
+      <div class="room-no">${r.room_no}</div>
+      <div class="room-occ">${r.occupied}/${r.capacity}</div>
+    </div>`).join('');
+}
+
+function filterRooms() {
+  const blk=document.getElementById('block-filter').value;
+  renderRoomGrid(blk?allRooms.filter(r=>r.block===blk):allRooms);
+}
+
+function showRoomDetail(no) {
+  const r=allRooms.find(x=>x.room_no===no);
+  if(!r)return;
+  openModal('roomModal');
+  document.getElementById('room-modal-title').textContent=`Room ${no}`;
+  document.getElementById('room-modal-body').innerHTML=`
+    <div class="stats-grid" style="grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem">
+      <div class="stat-card blue" style="padding:.9rem"><div class="stat-label">Occupancy</div><div class="stat-value blue" style="font-size:1.4rem">${r.occupied}/${r.capacity}</div></div>
+      <div class="stat-card ${r.status==='Full'?'red':r.status==='Partial'?'yellow':'green'}" style="padding:.9rem"><div class="stat-label">Status</div><div class="stat-value" style="font-size:1.1rem;color:${r.status==='Full'?'var(--risk-critical)':r.status==='Partial'?'var(--risk-medium)':'var(--risk-low)'}">${r.status}</div></div>
+    </div>
+    <p style="font-size:.85rem;color:var(--text-muted)">Block: ${r.block} · Floor: ${r.floor}</p>
+    <p style="font-size:.85rem;color:var(--text-muted);margin-top:.3rem">Occupancy: ${r.occupancy_pct}%</p>
+    <div style="margin-top:.75rem"><div class="progress-bar-wrap"><div class="progress-bar" style="width:${r.occupancy_pct}%;background:${r.status==='Full'?'var(--risk-critical)':r.status==='Partial'?'var(--risk-medium)':'var(--risk-low)'}"></div></div></div>
+    <div style="display:flex;gap:.5rem;margin-top:1rem">
+      <button class="btn btn-ghost flex-1" onclick="closeModal('roomModal')">Close</button>
+    </div>`;
+}
+
+async function allocateRoom() {
+  const sid=document.getElementById('al-sid').value;
+  const room=document.getElementById('al-room').value;
+  if(!sid||!room){showToast('Fill all fields','error');return;}
+  const res=await fetchAPI('/rooms/allocate',{method:'POST',body:JSON.stringify({student_id:parseInt(sid),room_no:room})});
+  if(res?.success){showToast(`Student allocated to room ${room} ✅`,'success');closeModal('allocModal');loadRooms();}
+  else showToast(res?.error||'Allocation failed','error');
+}
+
+// ── Energy ───────────────────────────────────────────────────
+async function loadEnergyH() {
+  const data=await fetchAPI('/energy');
+  if(!data)return;
+  const colors={A:'#fbbf24',B:'#22d3ee',C:'#4f8ef7',D:'#34d399'};
+  ['a','b','c','d'].forEach(b=>{
+    const el=document.getElementById(`he-${b}`);
+    if(el&&data[b.toUpperCase()])animateCount(el,data[b.toUpperCase()].total_today,' kWh');
+  });
+  const first=Object.values(data)[0];
+  const dates=(first?.dates||[]).slice(-14);
+  new Chart(document.getElementById('h-energyLine'),{
+    type:'line',
+    data:{labels:dates.map(d=>d.slice(5)),
+      datasets:Object.entries(data).map(([bl,bd])=>({
+        label:`Block ${bl}`,data:bd.values.slice(-14),
+        borderColor:colors[bl],backgroundColor:colors[bl]+'12',fill:false,tension:.4,
+        pointBackgroundColor:bd.anomalies?.slice(-14).map(a=>a?'#ef4444':colors[bl])||colors[bl],
+        pointRadius:bd.anomalies?.slice(-14).map(a=>a?8:4)||4,
+      }))},
+    options:{...CHART_DEFAULTS}
+  });
+  // Peak hours bar (simulated)
+  new Chart(document.getElementById('h-peakHours'),{
+    type:'bar',
+    data:{labels:['6 AM','9 AM','12 PM','3 PM','6 PM','9 PM'],
+      datasets:[{label:'Avg kWh',data:[45,72,95,80,130,90],
+        backgroundColor:['rgba(79,142,247,.5)','rgba(79,142,247,.6)','rgba(234,179,8,.7)','rgba(79,142,247,.6)','rgba(239,68,68,.75)','rgba(79,142,247,.6)'],borderRadius:6}]},
+    options:{...CHART_DEFAULTS,plugins:{...CHART_DEFAULTS.plugins,legend:{display:false}}}
+  });
+}
+
+// ── Maintenance ──────────────────────────────────────────────
+async function loadMaintenance() {
+  const data=await fetchAPI('/maintenance');
+  if(!data)return;
+  const open=data.filter(r=>r.status==='Open').length;
+  const prog=data.filter(r=>r.status==='In Progress').length;
+  const done=data.filter(r=>r.status==='Resolved').length;
+  animateCount(document.getElementById('m-open'),open);
+  animateCount(document.getElementById('m-prog'),prog);
+  animateCount(document.getElementById('m-done'),done);
+  const prioColor={Urgent:'var(--risk-critical)',High:'var(--risk-high)',Normal:'var(--risk-low)'};
+  document.getElementById('maint-table').innerHTML=data.map(r=>`
+    <tr>
+      <td><strong style="color:var(--text-primary)">${r.room_no}</strong></td>
+      <td>Block ${r.block}</td><td>${r.issue}</td>
+      <td><span style="color:${prioColor[r.priority]};font-weight:600">${r.priority}</span></td>
+      <td><span class="badge ${r.status==='Resolved'?'badge-low':r.status==='In Progress'?'badge-blue':'badge-high'}">${r.status}</span></td>
+    </tr>`).join('');
+}
+
+async function submitMaintenance() {
+  const room=document.getElementById('mt-room').value;
+  const block=document.getElementById('mt-block').value;
+  const issue=document.getElementById('mt-issue').value;
+  const priority=document.getElementById('mt-priority').value;
+  if(!room||!issue){showToast('Fill all fields','error');return;}
+  const res=await fetchAPI('/maintenance',{method:'POST',body:JSON.stringify({room_no:room,block,issue,priority})});
+  if(res?.success){showToast('Maintenance request submitted ✅','success');closeModal('maintModal');loadMaintenance();}
+}
+
+// ── Mess Charts ──────────────────────────────────────────────
+function drawMessCharts() {
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  new Chart(document.getElementById('messChart'),{
+    type:'bar',
+    data:{labels:days,
+      datasets:[{label:'Breakfast',data:[320,290,315,308,325,180,160],backgroundColor:'rgba(79,142,247,.65)',borderRadius:4},
+                {label:'Lunch',data:[410,395,400,415,398,210,195],backgroundColor:'rgba(52,211,153,.65)',borderRadius:4},
+                {label:'Dinner',data:[380,360,375,370,365,280,270],backgroundColor:'rgba(167,139,250,.65)',borderRadius:4}]},
+    options:{...CHART_DEFAULTS}
+  });
+  new Chart(document.getElementById('mealChart'),{
+    type:'doughnut',
+    data:{labels:['Veg','Non-Veg','Vegan'],datasets:[{data:[55,35,10],
+      backgroundColor:['rgba(52,211,153,.75)','rgba(249,115,22,.7)','rgba(34,211,238,.7)'],borderWidth:0,hoverOffset:8}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+      plugins:{legend:{position:'right',labels:{color:'#94a3b8',font:{family:'Inter'},padding:12}}}}
+  });
+  new Chart(document.getElementById('messWeek'),{
+    type:'line',
+    data:{labels:days,
+      datasets:[{label:'Expected Attendance',data:[700,650,680,690,670,400,380],
+        borderColor:'#4f8ef7',backgroundColor:'rgba(79,142,247,.08)',fill:true,tension:.4,borderDash:[4,4]},
+                {label:'Actual Attendance',data:[710,645,690,700,660,410,375],
+        borderColor:'#34d399',backgroundColor:'rgba(52,211,153,.06)',fill:true,tension:.4}]},
+    options:{...CHART_DEFAULTS}
+  });
+}
+</script>
+</body>
+</html>

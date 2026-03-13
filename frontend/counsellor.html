@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Counsellor Dashboard – CampusIQ</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><div class="logo-icon" style="background:var(--grad-green)">💚</div><span>CampusIQ</span></div>
+      <div class="sidebar-subtitle">Counsellor Portal</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Dashboard</div>
+      <div class="nav-item active" data-target="flagged"><span class="nav-icon">🚨</span> Flagged Students</div>
+      <div class="nav-item" data-target="appointments"><span class="nav-icon">📅</span> Appointments</div>
+      <div class="nav-item" data-target="mood-monitor"><span class="nav-icon">😊</span> Mood Monitor</div>
+      <div class="nav-item" data-target="overview-c"><span class="nav-icon">📊</span> Overview</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" style="background:var(--grad-green)">PS</div>
+        <div class="user-info"><div class="name">Dr. Priya Sharma</div><div class="role">Senior Counsellor</div></div>
+      </div>
+      <a href="index.html" class="btn btn-ghost btn-sm w-full" style="margin-top:.5rem">← Back to Home</a>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="top-bar">
+      <div>
+        <div class="page-title">Counsellor Dashboard</div>
+        <div class="page-subtitle">Student well-being monitoring & intervention management</div>
+      </div>
+      <div class="top-bar-actions">
+        <span class="badge badge-critical" id="crisis-badge" style="display:none">🚨 Crisis Alert!</span>
+        <button class="btn btn-primary btn-sm" onclick="refreshCounsellor()">🔄 Refresh</button>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- FLAGGED STUDENTS -->
+      <section id="flagged" class="page-section">
+        <div class="stats-grid mb-2">
+          <div class="stat-card red"><div class="stat-label">Critical Risk</div><div class="stat-value red" id="c-critical">—</div><div class="stat-icon">🔴</div></div>
+          <div class="stat-card yellow"><div class="stat-label">High Risk</div><div class="stat-value yellow" id="c-high">—</div><div class="stat-icon">🟠</div></div>
+          <div class="stat-card cyan"><div class="stat-label">Open Alerts</div><div class="stat-value cyan" id="c-open">—</div><div class="stat-icon">🔔</div></div>
+          <div class="stat-card green"><div class="stat-label">Pending Appointments</div><div class="stat-value green" id="c-appts">—</div><div class="stat-icon">📅</div></div>
+        </div>
+
+        <div class="section-header mb-2">
+          <h2>At-Risk Students Queue</h2>
+          <div style="display:flex;gap:.5rem">
+            <select id="flag-filter" class="form-select" style="width:160px" onchange="filterFlagged()">
+              <option value="">All Levels</option>
+              <option>Critical</option><option>High</option><option>Medium</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="flagged-list"><div class="loading-state"><div class="spinner"></div></div></div>
+      </section>
+
+      <!-- APPOINTMENTS -->
+      <section id="appointments" class="page-section" style="display:none">
+        <div class="section-header mb-2">
+          <h2>Appointment Management</h2>
+          <button class="btn btn-ghost btn-sm" onclick="loadAppointments()">🔄 Refresh</button>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="filterAppts('all',this)">All</button>
+          <button class="tab-btn" onclick="filterAppts('Pending',this)">Pending</button>
+          <button class="tab-btn" onclick="filterAppts('Confirmed',this)">Confirmed</button>
+          <button class="tab-btn" onclick="filterAppts('Completed',this)">Completed</button>
+        </div>
+        <div id="appts-list"><div class="loading-state"><div class="spinner"></div></div></div>
+      </section>
+
+      <!-- MOOD MONITOR -->
+      <section id="mood-monitor" class="page-section" style="display:none">
+        <h2 class="mb-2">Student Mood Monitor</h2>
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-header"><div class="section-title"><span class="dot dot-green"></span> Sentiment Distribution (This Week)</div></div>
+            <div class="chart-container"><canvas id="sentimentChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="section-header"><div class="section-title"><span class="dot dot-red"></span> Distress Level Trend</div></div>
+            <div class="chart-container"><canvas id="distressChart"></canvas></div>
+          </div>
+        </div>
+        <div class="card mt-2">
+          <div class="section-header"><div class="section-title"><span class="dot dot-yellow"></span> Recent Mood Check-ins</div></div>
+          <div id="mood-logs-list"><div class="loading-state"><div class="spinner"></div></div></div>
+        </div>
+      </section>
+
+      <!-- OVERVIEW -->
+      <section id="overview-c" class="page-section" style="display:none">
+        <h2 class="mb-2">Campus Well-being Overview</h2>
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-header"><div class="section-title"><span class="dot dot-blue"></span> Risk Level Breakdown</div></div>
+            <div class="chart-container"><canvas id="c-riskChart"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="section-header"><div class="section-title"><span class="dot dot-green"></span> Intervention Success Rate</div></div>
+            <div style="text-align:center;padding:2rem">
+              <div style="font-size:3.5rem;font-weight:900;color:var(--accent-green)">78%</div>
+              <p>Students who improved after counselling sessions</p>
+              <div style="display:flex;gap:1rem;margin-top:1.5rem;justify-content:center">
+                <div style="text-align:center"><div style="font-size:1.5rem;font-weight:700;color:var(--accent-blue)">24</div><div style="font-size:.75rem;color:var(--text-muted)">Sessions This Month</div></div>
+                <div style="text-align:center"><div style="font-size:1.5rem;font-weight:700;color:var(--accent-green)">19</div><div style="font-size:.75rem;color:var(--text-muted)">Positive Outcomes</div></div>
+                <div style="text-align:center"><div style="font-size:1.5rem;font-weight:700;color:var(--accent-yellow)">5</div><div style="font-size:.75rem;color:var(--text-muted)">Follow-ups Needed</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- Student Detail Modal -->
+<div class="modal-overlay" id="cStModal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><h3 id="cst-name">Student Detail</h3><button class="modal-close" onclick="closeModal('cStModal')">✕</button></div>
+    <div id="cst-body"></div>
+  </div>
+</div>
+
+<!-- Book Appointment Modal -->
+<div class="modal-overlay" id="bookModal">
+  <div class="modal">
+    <div class="modal-header"><h3>📅 Schedule Session</h3><button class="modal-close" onclick="closeModal('bookModal')">✕</button></div>
+    <div class="form-group"><label class="form-label">Student</label><input id="bk-student" class="form-input" readonly /></div>
+    <div class="form-group"><label class="form-label">Date</label><input type="date" id="bk-date" class="form-input" /></div>
+    <div class="form-group"><label class="form-label">Time Slot</label>
+      <select id="bk-slot" class="form-select"><option>09:00 AM</option><option>10:00 AM</option><option>11:00 AM</option><option>02:00 PM</option><option>03:00 PM</option><option>04:00 PM</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">Reason</label>
+      <select id="bk-reason" class="form-select"><option>Academic stress</option><option>Anxiety</option><option>Crisis support</option><option>Family issues</option><option>Follow-up</option></select>
+    </div>
+    <input type="hidden" id="bk-sid" />
+    <div style="display:flex;gap:.75rem">
+      <button class="btn btn-ghost flex-1" onclick="closeModal('bookModal')">Cancel</button>
+      <button class="btn btn-success flex-1" onclick="confirmBook()">Book Session ✓</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let riskData=[], allAppts=[];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  initSidebarNav();
+  await refreshCounsellor();
+  drawMoodCharts();
+});
+
+async function refreshCounsellor() {
+  await Promise.all([loadFlagged(), loadAppointments(), loadMoodLogs(), loadOverviewStats()]);
+}
+
+async function loadFlagged() {
+  const data = await fetchAPI('/risk-scores');
+  if(!data) return;
+  riskData = data;
+  const crit=data.filter(s=>s.risk_level==='Critical').length;
+  const high=data.filter(s=>s.risk_level==='High').length;
+  animateCount(document.getElementById('c-critical'), crit);
+  animateCount(document.getElementById('c-high'), high);
+  if(crit>0) document.getElementById('crisis-badge').style.display='flex';
+
+  const alerts=await fetchAPI('/alerts');
+  const open=(alerts||[]).filter(a=>a.status==='Open').length;
+  animateCount(document.getElementById('c-open'), open);
+  renderFlagged(data.filter(s=>['Critical','High','Medium'].includes(s.risk_level)));
+}
+
+function renderFlagged(data) {
+  const el=document.getElementById('flagged-list');
+  if(!data.length){el.innerHTML='<p style="color:var(--text-muted)">No flagged students.</p>';return;}
+  el.innerHTML = data.map(s=>`
+    <div class="alert-item alert-${s.risk_level.toLowerCase()}" style="margin-bottom:.6rem">
+      <div style="width:44px;height:44px;background:${riskColor(s.risk_level)}22;border:2px solid ${riskColor(s.risk_level)}44;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0">
+        ${s.risk_level==='Critical'?'🔴':s.risk_level==='High'?'🟠':'🟡'}
+      </div>
+      <div style="flex:1">
+        <div class="alert-name">${s.name} ${riskBadge(s.risk_level)}</div>
+        <div class="alert-msg">${s.branch} · Year ${s.year} · Attendance: ${s.attendance_pct?.toFixed(1)}% · GPA: ${s.gpa?.toFixed(2)}</div>
+        <div style="margin-top:.4rem">
+          <div class="progress-bar-wrap" style="width:200px"><div class="progress-bar" style="width:${s.risk_score}%;background:${riskColor(s.risk_level)}"></div></div>
+        </div>
+      </div>
+      <div class="alert-actions">
+        <button class="btn btn-ghost btn-sm" onclick="viewStudent(${s.id})">🔍 Profile</button>
+        <button class="btn btn-primary btn-sm" onclick="openBookModal(${s.id},'${s.name}')">📅 Schedule</button>
+      </div>
+    </div>`).join('');
+}
+
+function filterFlagged() {
+  const lv=document.getElementById('flag-filter').value;
+  const filtered=lv?riskData.filter(s=>s.risk_level===lv):riskData.filter(s=>['Critical','High','Medium'].includes(s.risk_level));
+  renderFlagged(filtered);
+}
+
+async function loadAppointments() {
+  const data=await fetchAPI('/appointments');
+  if(!data)return;
+  allAppts=data;
+  animateCount(document.getElementById('c-appts'),data.filter(a=>a.status==='Pending').length);
+  renderAppts(data);
+}
+
+function renderAppts(data) {
+  const el=document.getElementById('appts-list');
+  if(!data.length){el.innerHTML='<p style="color:var(--text-muted)">No appointments.</p>';return;}
+  el.innerHTML=`<div class="table-wrap"><table>
+    <thead><tr><th>Student</th><th>Date</th><th>Time</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>${data.map(a=>`
+      <tr>
+        <td><strong style="color:var(--text-primary)">${a.student_name}</strong></td>
+        <td>${fmtDate(a.date)}</td><td>${a.time_slot}</td><td>${a.reason}</td>
+        <td>${a.status==='Confirmed'?'<span class="badge badge-low">✓ Confirmed</span>':a.status==='Completed'?'<span class="badge badge-blue">✓ Completed</span>':'<span class="badge badge-medium">⏳ Pending</span>'}</td>
+        <td style="display:flex;gap:.4rem">
+          ${a.status==='Pending'?`<button class="btn btn-success btn-sm" onclick="updateAppt(${a.id},'Confirmed')">Confirm</button><button class="btn btn-ghost btn-sm" onclick="updateAppt(${a.id},'Completed')">Complete</button>`:''}
+        </td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function filterAppts(status, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderAppts(status==='all'?allAppts:allAppts.filter(a=>a.status===status));
+}
+
+async function updateAppt(id, status) {
+  await fetchAPI(`/appointments/${id}`,{method:'PATCH',body:JSON.stringify({status})});
+  showToast(`Appointment ${status} ✅`,'success');
+  loadAppointments();
+}
+
+async function loadMoodLogs() {
+  // Use static demo data for mood section
+  const logs=[
+    {text:"I'm feeling really stressed about the exams",label:"Very Negative",emoji:"😢",name:"Aarav Sharma"},
+    {text:"Had a great day today, feeling motivated!",label:"Very Positive",emoji:"😊",name:"Ananya Patel"},
+    {text:"Very anxious about my project submission",label:"Negative",emoji:"😕",name:"Rohit Kumar"},
+    {text:"Feeling lonely and disconnected from everyone",label:"Very Negative",emoji:"😢",name:"Priya Singh"},
+    {text:"Went for a walk, feeling much better now",label:"Positive",emoji:"🙂",name:"Vikram Nair"},
+  ];
+  const el=document.getElementById('mood-logs-list');
+  el.innerHTML=logs.map(l=>`
+    <div class="alert-item" style="margin-bottom:.5rem">
+      <div style="font-size:1.5rem">${l.emoji}</div>
+      <div>
+        <div class="alert-name">${l.name}</div>
+        <div class="alert-msg">"${l.text}"</div>
+      </div>
+      <div><span class="badge ${l.label.includes('Negative')?'badge-high':'badge-low'}">${l.label}</span></div>
+    </div>`).join('');
+}
+
+function drawMoodCharts() {
+  new Chart(document.getElementById('sentimentChart'),{
+    type:'pie',
+    data:{labels:['Very Negative','Negative','Neutral','Positive','Very Positive'],
+      datasets:[{data:[8,12,15,10,5],
+        backgroundColor:['#ef4444','#f97316','#94a3b8','#34d399','#22d3ee'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'right',labels:{color:'#94a3b8',font:{family:'Inter'}}}}}
+  });
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  new Chart(document.getElementById('distressChart'),{
+    type:'line',
+    data:{labels:days,
+      datasets:[{label:'Avg Distress Score',data:[4,6,3,5,4,2,5],
+        borderColor:'#f87171',backgroundColor:'rgba(248,113,113,.1)',fill:true,tension:.4,
+        pointBackgroundColor:'#f87171'}]},
+    options:{...CHART_DEFAULTS,plugins:{...CHART_DEFAULTS.plugins,legend:{display:false}},
+      scales:{...CHART_DEFAULTS.scales,y:{...CHART_DEFAULTS.scales.y,min:0,max:10}}}
+  });
+}
+
+async function loadOverviewStats() {
+  const data=await fetchAPI('/risk-scores');
+  if(!data)return;
+  const cnt={Critical:0,High:0,Medium:0,Low:0};
+  data.forEach(s=>cnt[s.risk_level]=(cnt[s.risk_level]||0)+1);
+  new Chart(document.getElementById('c-riskChart'),{
+    type:'bar',
+    data:{labels:['Critical','High','Medium','Low'],
+      datasets:[{label:'Students',data:[cnt.Critical,cnt.High,cnt.Medium,cnt.Low],
+        backgroundColor:['rgba(239,68,68,.7)','rgba(249,115,22,.7)','rgba(234,179,8,.65)','rgba(34,197,94,.65)'],borderRadius:8}]},
+    options:{...CHART_DEFAULTS,plugins:{...CHART_DEFAULTS.plugins,legend:{display:false}}}
+  });
+}
+
+async function viewStudent(id) {
+  openModal('cStModal');
+  document.getElementById('cst-body').innerHTML='<div class="loading-state"><div class="spinner"></div></div>';
+  const s=await fetchAPI(`/students/${id}`);
+  if(!s)return;
+  document.getElementById('cst-name').textContent=s.name;
+  document.getElementById('cst-body').innerHTML=`
+    <div class="stats-grid" style="grid-template-columns:1fr 1fr 1fr;gap:.75rem;margin-bottom:1rem">
+      <div class="stat-card red" style="padding:.9rem"><div class="stat-label">Risk Score</div><div class="stat-value red" style="font-size:1.4rem">${s.risk_score?.toFixed(1)}</div><div>${riskBadge(s.risk_level)}</div></div>
+      <div class="stat-card green" style="padding:.9rem"><div class="stat-label">Attendance</div><div class="stat-value green" style="font-size:1.4rem">${s.attendance_pct?.toFixed(1)}%</div></div>
+      <div class="stat-card yellow" style="padding:.9rem"><div class="stat-label">GPA</div><div class="stat-value yellow" style="font-size:1.4rem">${s.gpa?.toFixed(2)}</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;font-size:.85rem;margin-bottom:1rem">
+      <div style="color:var(--text-muted)">🏠 Room: ${s.hostel_room||'—'}</div>
+      <div style="color:var(--text-muted)">💰 Fee: <span style="color:${s.fee_status==='Paid'?'var(--accent-green)':'var(--accent-red)'}">${s.fee_status}</span></div>
+      <div style="color:var(--text-muted)">👥 Social: ${s.social_score}/10</div>
+      <div style="color:var(--text-muted)">🏃 Activity: ${s.activity_score}/10</div>
+    </div>
+    ${s.mood_logs?.length?`<div style="margin-bottom:.75rem"><strong style="font-size:.8rem;color:var(--text-secondary)">Recent Mood Logs</strong>
+      ${s.mood_logs.map(m=>`<div style="font-size:.78rem;padding:.4rem .6rem;background:var(--bg-card);border-radius:6px;margin-top:.3rem">${sentimentEmoji(m.sentiment_label)} ${(m.text||'').slice(0,80)}</div>`).join('')}</div>`:''}
+    <div style="display:flex;gap:.5rem;margin-top:1rem">
+      <button class="btn btn-primary flex-1" onclick="closeModal('cStModal');openBookModal(${s.id},'${s.name}')">📅 Schedule Session</button>
+      <button class="btn btn-ghost flex-1" onclick="closeModal('cStModal')">Close</button>
+    </div>`;
+}
+
+function openBookModal(sid, name) {
+  document.getElementById('bk-sid').value=sid;
+  document.getElementById('bk-student').value=name;
+  const d=new Date(); d.setDate(d.getDate()+1);
+  document.getElementById('bk-date').value=d.toISOString().split('T')[0];
+  openModal('bookModal');
+}
+
+async function confirmBook() {
+  const sid=document.getElementById('bk-sid').value;
+  const name=document.getElementById('bk-student').value;
+  const date=document.getElementById('bk-date').value;
+  const slot=document.getElementById('bk-slot').value;
+  const reason=document.getElementById('bk-reason').value;
+  if(!date){showToast('Select a date','error');return;}
+  const res=await fetchAPI('/appointments',{method:'POST',body:JSON.stringify({student_id:sid,student_name:name,date,time_slot:slot,reason})});
+  if(res?.success){showToast('Session scheduled ✅','success');closeModal('bookModal');loadAppointments();}
+  else showToast('Failed — is server running?','error');
+}
+</script>
+</body>
+</html>

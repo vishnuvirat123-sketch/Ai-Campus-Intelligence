@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard – CampusIQ</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo"><div class="logo-icon">🏛️</div><span>CampusIQ</span></div>
+      <div class="sidebar-subtitle">Administrator Portal</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">Analytics</div>
+      <div class="nav-item active" data-target="overview"><span class="nav-icon">📊</span> Overview</div>
+      <div class="nav-item" data-target="heatmap"><span class="nav-icon">🗺️</span> Risk Heatmap</div>
+      <div class="nav-item" data-target="dropout"><span class="nav-icon">⚠️</span> Dropout Prediction</div>
+      <div class="nav-item" data-target="energy"><span class="nav-icon">⚡</span> Energy Analytics</div>
+      <div class="nav-section-title">Management</div>
+      <div class="nav-item" data-target="alerts"><span class="nav-icon">🔔</span> Live Alerts</div>
+      <div class="nav-item" data-target="students-list"><span class="nav-icon">👥</span> All Students</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" style="background:var(--grad-danger)">AD</div>
+        <div class="user-info"><div class="name">Dr. Admin</div><div class="role">Campus Administrator</div></div>
+      </div>
+      <a href="index.html" class="btn btn-ghost btn-sm w-full" style="margin-top:0.5rem">← Back to Home</a>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    <div class="top-bar">
+      <div>
+        <div class="page-title">Campus Intelligence Overview</div>
+        <div class="page-subtitle">Real-time AI monitoring · Updated live</div>
+      </div>
+      <div class="top-bar-actions">
+        <span id="live-clock" style="font-size:0.8rem;color:var(--text-muted)"></span>
+        <span class="badge badge-low pulse-dot">● Live</span>
+        <button class="btn btn-primary btn-sm" onclick="refreshAll()">🔄 Refresh</button>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- OVERVIEW -->
+      <section id="overview" class="page-section">
+        <div class="stats-grid">
+          <div class="stat-card blue"><div class="stat-label">Total Students</div><div class="stat-value blue" id="stat-total">—</div><div class="stat-change up">↑ Enrolled</div><div class="stat-icon">👥</div></div>
+          <div class="stat-card red"><div class="stat-label">At-Risk Students</div><div class="stat-value red" id="stat-atrisk">—</div><div class="stat-change down">Critical + High</div><div class="stat-icon">⚠️</div></div>
+          <div class="stat-card green"><div class="stat-label">Avg Attendance</div><div class="stat-value green" id="stat-att">—</div><div class="stat-change" id="att-chg">—</div><div class="stat-icon">📊</div></div>
+          <div class="stat-card yellow"><div class="stat-label">Avg GPA</div><div class="stat-value yellow" id="stat-gpa">—</div><div class="stat-change">Campus average</div><div class="stat-icon">🏆</div></div>
+          <div class="stat-card cyan"><div class="stat-label">Open Alerts</div><div class="stat-value cyan" id="stat-alerts">—</div><div class="stat-change down">Needs attention</div><div class="stat-icon">🔔</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-header"><div class="section-title"><span class="dot dot-red"></span> Risk Distribution</div></div>
+            <div class="chart-container"><canvas id="riskDoughnut"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="section-header"><div class="section-title"><span class="dot dot-blue"></span> Branch-wise Avg Risk</div></div>
+            <div class="chart-container"><canvas id="branchBar"></canvas></div>
+          </div>
+        </div>
+        <div class="grid-2 mt-2">
+          <div class="card">
+            <div class="section-header"><div class="section-title"><span class="dot dot-yellow"></span> Year-wise Students</div></div>
+            <div class="chart-container chart-container-sm"><canvas id="yearBar"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="section-header">
+              <div class="section-title"><span class="dot dot-red pulse-dot"></span> Recent Alerts</div>
+              <button class="btn btn-ghost btn-sm" onclick="document.querySelector('[data-target=alerts]').click()">View All →</button>
+            </div>
+            <div id="overview-alerts"><div class="loading-state"><div class="spinner"></div></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HEATMAP -->
+      <section id="heatmap" class="page-section" style="display:none">
+        <div class="section-header mb-2">
+          <h2>Student Risk Heatmap</h2>
+          <div style="display:flex;gap:0.5rem">
+            <span class="badge badge-critical">● Critical</span><span class="badge badge-high">● High</span>
+            <span class="badge badge-medium">● Medium</span><span class="badge badge-low">● Low</span>
+          </div>
+        </div>
+        <div class="card mb-2" style="padding:1rem">
+          <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap">
+            <select id="hm-branch" class="form-select" style="width:160px" onchange="filterHeatmap()">
+              <option value="">All Branches</option>
+              <option>CSE</option><option>ECE</option><option>ME</option><option>CE</option>
+              <option>EEE</option><option>IT</option><option>MBA</option><option>BCA</option>
+            </select>
+            <select id="hm-level" class="form-select" style="width:160px" onchange="filterHeatmap()">
+              <option value="">All Risk Levels</option>
+              <option>Critical</option><option>High</option><option>Medium</option><option>Low</option>
+            </select>
+            <span id="hm-count" style="font-size:0.8rem;color:var(--text-muted)"></span>
+          </div>
+        </div>
+        <div class="heatmap-grid" id="heatmap-grid"><div class="loading-state"><div class="spinner"></div></div></div>
+      </section>
+
+      <!-- DROPOUT -->
+      <section id="dropout" class="page-section" style="display:none">
+        <h2 class="mb-2">Dropout Risk Prediction</h2>
+        <div class="card mb-2">
+          <div class="section-header"><div class="section-title"><span class="dot dot-red"></span> Top 15 At-Risk Students</div><span class="badge badge-critical">AI Predicted</span></div>
+          <div class="chart-container chart-container-lg"><canvas id="dropoutBar"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-header"><div class="section-title"><span class="dot dot-red"></span> Critical & High Risk Details</div></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Roll No</th><th>Branch</th><th>Year</th><th>Attendance</th><th>GPA</th><th>Risk Score</th><th>Risk Level</th></tr></thead>
+              <tbody id="dropout-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ENERGY -->
+      <section id="energy" class="page-section" style="display:none">
+        <h2 class="mb-2">Energy & Resource Analytics</h2>
+        <div class="stats-grid">
+          <div class="stat-card yellow"><div class="stat-label">Block A Today</div><div class="stat-value yellow" id="e-a">—</div><div class="stat-change">kWh</div><div class="stat-icon">⚡</div></div>
+          <div class="stat-card cyan"><div class="stat-label">Block B Today</div><div class="stat-value cyan" id="e-b">—</div><div class="stat-change">kWh</div><div class="stat-icon">⚡</div></div>
+          <div class="stat-card blue"><div class="stat-label">Block C Today</div><div class="stat-value blue" id="e-c">—</div><div class="stat-change">kWh</div><div class="stat-icon">⚡</div></div>
+          <div class="stat-card green"><div class="stat-label">Block D Today</div><div class="stat-value green" id="e-d">—</div><div class="stat-change">kWh</div><div class="stat-icon">⚡</div></div>
+        </div>
+        <div class="card mb-2">
+          <div class="section-header">
+            <div class="section-title"><span class="dot dot-yellow"></span> 30-Day Energy Usage (kWh)</div>
+            <span class="badge badge-medium">🔺 = Anomaly Detected</span>
+          </div>
+          <div class="chart-container chart-container-lg"><canvas id="energyLine"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-header"><div class="section-title"><span class="dot dot-blue"></span> Average Daily Usage per Block</div></div>
+          <div class="chart-container"><canvas id="energyAvg"></canvas></div>
+        </div>
+      </section>
+
+      <!-- ALERTS -->
+      <section id="alerts" class="page-section" style="display:none">
+        <div class="section-header mb-2">
+          <h2>Live Alert Feed</h2>
+          <button class="btn btn-ghost btn-sm" onclick="loadAlerts()">🔄 Refresh</button>
+        </div>
+        <div id="alerts-list"><div class="loading-state"><div class="spinner"></div></div></div>
+      </section>
+
+      <!-- ALL STUDENTS -->
+      <section id="students-list" class="page-section" style="display:none">
+        <div class="section-header mb-2">
+          <h2>All Students</h2>
+          <input type="text" class="form-input" id="student-search" placeholder="🔍 Search name or roll…" style="width:240px" oninput="filterStudentTable()" />
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Roll No</th><th>Branch</th><th>Year</th><th>Attendance</th><th>GPA</th><th>Fee</th><th>Risk Score</th><th>Level</th></tr></thead>
+              <tbody id="all-students-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- Student Detail Modal -->
+<div class="modal-overlay" id="studentModal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header"><h3 id="modal-stu-name">Student</h3><button class="modal-close" onclick="closeModal('studentModal')">✕</button></div>
+    <div id="modal-stu-body"></div>
+  </div>
+</div>
+
+<script>
+let allStudents=[], allRiskData=[];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  setInterval(() => {
+    document.getElementById('live-clock').textContent =
+      new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  }, 1000);
+  initSidebarNav();
+  await refreshAll();
+});
+
+async function refreshAll() {
+  await Promise.all([loadStats(), loadRiskData(), loadEnergy(), loadAlerts()]);
+  loadStudentsTable();
+}
+
+async function loadStats() {
+  const s = await fetchAPI('/dashboard-stats');
+  if (!s) return;
+  animateCount(document.getElementById('stat-total'), s.total_students);
+  const atRisk = (s.risk_distribution.critical||0)+(s.risk_distribution.high||0);
+  animateCount(document.getElementById('stat-atrisk'), atRisk);
+  animateCount(document.getElementById('stat-att'), s.avg_attendance, '%');
+  document.getElementById('att-chg').textContent = s.avg_attendance>=75?'✅ Above threshold':'⚠️ Below 75%';
+  animateCount(document.getElementById('stat-gpa'), s.avg_gpa, '');
+  const alerts = await fetchAPI('/alerts');
+  animateCount(document.getElementById('stat-alerts'), (alerts||[]).filter(a=>a.status==='Open').length);
+
+  const rd = s.risk_distribution;
+  new Chart(document.getElementById('riskDoughnut'),{
+    type:'doughnut',
+    data:{labels:['Critical','High','Medium','Low'],
+      datasets:[{data:[rd.critical,rd.high,rd.medium,rd.low],
+        backgroundColor:['#ef4444','#f97316','#eab308','#22c55e'],borderWidth:0,hoverOffset:8}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'65%',
+      plugins:{legend:{position:'right',labels:{color:'#94a3b8',font:{family:'Inter'},padding:14}},
+        tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.parsed} students`}}}}
+  });
+
+  if(s.branch_data){
+    new Chart(document.getElementById('branchBar'),{
+      type:'bar',
+      data:{labels:s.branch_data.map(b=>b.branch),
+        datasets:[{label:'Avg Risk',
+          data:s.branch_data.map(b=>parseFloat(b.avg_risk||0).toFixed(1)),
+          backgroundColor:s.branch_data.map(b=>b.avg_risk>60?'rgba(239,68,68,.7)':b.avg_risk>40?'rgba(249,115,22,.7)':b.avg_risk>25?'rgba(234,179,8,.65)':'rgba(34,197,94,.65)'),borderRadius:6}]},
+      options:{...CHART_DEFAULTS,plugins:{...CHART_DEFAULTS.plugins,legend:{display:false}},scales:{...CHART_DEFAULTS.scales,y:{...CHART_DEFAULTS.scales.y,min:0,max:100}}}
+    });
+  }
+  if(s.year_data){
+    new Chart(document.getElementById('yearBar'),{
+      type:'bar',
+      data:{labels:s.year_data.map(y=>`Year ${y.year}`),
+        datasets:[{label:'Students',data:s.year_data.map(y=>y.count),
+          backgroundColor:['rgba(79,142,247,.7)','rgba(167,139,250,.7)','rgba(34,211,238,.7)','rgba(52,211,153,.7)'],borderRadius:6}]},
+      options:{...CHART_DEFAULTS,plugins:{...CHART_DEFAULTS.plugins,legend:{display:false}}}
+    });
+  }
+}
+
+async function loadRiskData() {
+  const data = await fetchAPI('/risk-scores');
+  if(!data) return;
+  allRiskData = data;
+  renderHeatmap(data);
+  renderDropoutChart(data);
+  renderDropoutTable(data);
+}
+
+function renderHeatmap(data) {
+  const g = document.getElementById('heatmap-grid');
+  document.getElementById('hm-count').textContent=`${data.length} students`;
+  g.innerHTML = data.map(s=>`
+    <div class="heatmap-cell ${s.risk_level.toLowerCase()}" onclick="showStudentModal(${s.id})" title="${s.name}">
+      <div class="cell-name">${shortName(s.name)}</div>
+      <div class="cell-score">${s.risk_score.toFixed(0)}</div>
+      <div style="font-size:.6rem;color:var(--text-muted);position:relative;z-index:1">${s.branch}</div>
+    </div>`).join('');
+}
+
+function filterHeatmap() {
+  const br=document.getElementById('hm-branch').value;
+  const lv=document.getElementById('hm-level').value;
+  let f=allRiskData;
+  if(br) f=f.filter(s=>s.branch===br);
+  if(lv) f=f.filter(s=>s.risk_level===lv);
+  document.getElementById('hm-count').textContent=`${f.length} students`;
+  renderHeatmap(f);
+}
+
+function renderDropoutChart(data) {
+  const t=data.slice(0,15);
+  new Chart(document.getElementById('dropoutBar'),{
+    type:'bar',
+    data:{labels:t.map(s=>shortName(s.name)),
+      datasets:[{label:'Risk Score',data:t.map(s=>s.risk_score),
+        backgroundColor:t.map(s=>riskColor(s.risk_level)+'bb'),borderRadius:6,borderSkipped:false}]},
+    options:{...CHART_DEFAULTS,indexAxis:'y',
+      plugins:{...CHART_DEFAULTS.plugins,tooltip:{callbacks:{label:ctx=>` Risk: ${ctx.parsed.x.toFixed(1)} · ${t[ctx.dataIndex].risk_level}`}}},
+      scales:{x:{...CHART_DEFAULTS.scales.x,min:0,max:100,ticks:{...CHART_DEFAULTS.scales.x.ticks,callback:v=>v+'%'}},y:{...CHART_DEFAULTS.scales.y}}}
+  });
+}
+
+function renderDropoutTable(data) {
+  const at=data.filter(s=>s.risk_level==='Critical'||s.risk_level==='High');
+  document.getElementById('dropout-table').innerHTML = at.map(s=>`
+    <tr style="cursor:pointer" onclick="showStudentModal(${s.id})">
+      <td><strong style="color:var(--text-primary)">${s.name}</strong></td>
+      <td style="font-family:monospace;font-size:.75rem;color:var(--text-muted)">${s.roll_no}</td>
+      <td>${s.branch}</td><td>Year ${s.year}</td>
+      <td style="color:${s.attendance_pct<75?'var(--accent-red)':'var(--accent-green)'}">${s.attendance_pct?.toFixed(1)}%</td>
+      <td>${s.gpa?.toFixed(2)}</td>
+      <td><strong style="color:${riskColor(s.risk_level)}">${s.risk_score?.toFixed(1)}</strong></td>
+      <td>${riskBadge(s.risk_level)}</td>
+    </tr>`).join('');
+}
+
+async function loadEnergy() {
+  const data=await fetchAPI('/energy');
+  if(!data) return;
+  const colors={A:'#fbbf24',B:'#22d3ee',C:'#4f8ef7',D:'#34d399'};
+  ['a','b','c','d'].forEach(b=>{
+    const el=document.getElementById(`e-${b}`);
+    if(el&&data[b.toUpperCase()]) animateCount(el,data[b.toUpperCase()].total_today,' kWh');
+  });
+  const first=Object.values(data)[0];
+  const dates=(first?.dates||[]).slice(-14);
+  new Chart(document.getElementById('energyLine'),{
+    type:'line',
+    data:{labels:dates.map(d=>d.slice(5)),
+      datasets:Object.entries(data).map(([bl,bd])=>({
+        label:`Block ${bl}`,data:bd.values.slice(-14),
+        borderColor:colors[bl],backgroundColor:colors[bl]+'15',fill:false,tension:.4,
+        pointBackgroundColor:bd.anomalies?.slice(-14).map(a=>a?'#ef4444':colors[bl])||colors[bl],
+        pointRadius:bd.anomalies?.slice(-14).map(a=>a?7:4)||4,
+      }))},
+    options:{...CHART_DEFAULTS}
+  });
+  new Chart(document.getElementById('energyAvg'),{
+    type:'bar',
+    data:{labels:Object.keys(data).map(b=>`Block ${b}`),
+      datasets:[{label:'Avg Daily kWh',data:Object.values(data).map(b=>b.avg),
+        backgroundColor:Object.keys(data).map(b=>colors[b]+'aa'),borderRadius:8}]},
+    options:{...CHART_DEFAULTS,plugins:{...CHART_DEFAULTS.plugins,legend:{display:false}}}
+  });
+}
+
+async function loadAlerts() {
+  const data=await fetchAPI('/alerts');
+  const el=document.getElementById('alerts-list');
+  const ov=document.getElementById('overview-alerts');
+  if(!data?.length){
+    if(el)el.innerHTML='<p style="color:var(--text-muted)">No active alerts.</p>';
+    if(ov)ov.innerHTML='<p style="color:var(--text-muted);font-size:.85rem">No alerts. ✅</p>';
+    return;
+  }
+  const open=data.filter(a=>a.status==='Open');
+  const icons={'Dropout Risk':'🔴','Low Attendance':'📉','Mood Distress':'💢','Academic Decline':'📚','Social Isolation':'🧍','Crisis Detected':'🚨'};
+  const mkAlert=(a,showBtn)=>`
+    <div class="alert-item alert-${a.severity.toLowerCase()}" id="alert-${a.id}">
+      <div class="alert-icon" style="background:${a.severity==='Critical'?'rgba(239,68,68,.15)':a.severity==='High'?'rgba(249,115,22,.15)':'rgba(234,179,8,.15)'}">
+        ${icons[a.alert_type]||'⚠️'}</div>
+      <div style="flex:1">
+        <div class="alert-name">${a.student_name} &nbsp;${riskBadge(a.severity)}</div>
+        <div class="alert-msg">${a.alert_type} · ${a.message}</div>
+        <div style="font-size:.72rem;color:var(--text-muted);margin-top:.2rem">${(a.created_at||'').slice(0,16)}</div>
+      </div>
+      ${showBtn?`<div class="alert-actions">
+        <button class="btn btn-ghost btn-sm" onclick="showStudentModal(${a.student_id})">🔍 View</button>
+        <button class="btn btn-success btn-sm" onclick="resolveAlert(${a.id})">✓ Resolve</button>
+      </div>`:''}
+    </div>`;
+  if(el)el.innerHTML=open.length?open.map(a=>mkAlert(a,true)).join(''):'<p style="color:var(--accent-green)">All alerts resolved ✅</p>';
+  if(ov)ov.innerHTML=open.slice(0,4).map(a=>mkAlert(a,false)).join('')+(open.length>4?`<p style="font-size:.8rem;color:var(--text-muted);margin-top:.5rem">+${open.length-4} more</p>`:'');
+}
+
+async function resolveAlert(id) {
+  await fetchAPI(`/alerts/${id}/resolve`,{method:'POST'});
+  document.getElementById(`alert-${id}`)?.remove();
+  showToast('Alert resolved ✅','success');
+}
+
+async function loadStudentsTable() {
+  const data=await fetchAPI('/students');
+  if(!data)return;
+  allStudents=data;
+  renderStudentRows(data);
+}
+
+function renderStudentRows(data) {
+  document.getElementById('all-students-table').innerHTML=data.map(s=>`
+    <tr style="cursor:pointer" onclick="showStudentModal(${s.id})">
+      <td><strong style="color:var(--text-primary)">${s.name}</strong></td>
+      <td style="font-family:monospace;font-size:.75rem;color:var(--text-muted)">${s.roll_no}</td>
+      <td>${s.branch}</td><td>Year ${s.year}</td>
+      <td style="color:${s.attendance_pct<75?'var(--accent-red)':'var(--accent-green)'}">${s.attendance_pct?.toFixed(1)}%</td>
+      <td>${s.gpa?.toFixed(2)}</td>
+      <td style="color:${s.fee_status==='Paid'?'var(--accent-green)':s.fee_status==='Unpaid'?'var(--accent-red)':'var(--accent-yellow)'}">${s.fee_status}</td>
+      <td><strong style="color:${riskColor(s.risk_level)}">${s.risk_score?.toFixed(1)}</strong></td>
+      <td>${riskBadge(s.risk_level)}</td>
+    </tr>`).join('');
+}
+
+function filterStudentTable() {
+  const q=document.getElementById('student-search').value.toLowerCase();
+  renderStudentRows(allStudents.filter(s=>s.name.toLowerCase().includes(q)||s.roll_no.toLowerCase().includes(q)));
+}
+
+async function showStudentModal(id) {
+  openModal('studentModal');
+  document.getElementById('modal-stu-body').innerHTML='<div class="loading-state"><div class="spinner"></div></div>';
+  const s=await fetchAPI(`/students/${id}`);
+  if(!s)return;
+  document.getElementById('modal-stu-name').textContent=s.name;
+  document.getElementById('modal-stu-body').innerHTML=`
+    <div class="stats-grid" style="grid-template-columns:1fr 1fr 1fr;gap:.75rem;margin-bottom:1rem">
+      <div class="stat-card blue" style="padding:.9rem"><div class="stat-label">Risk Score</div><div class="stat-value blue" style="font-size:1.4rem">${s.risk_score?.toFixed(1)}</div><div>${riskBadge(s.risk_level)}</div></div>
+      <div class="stat-card green" style="padding:.9rem"><div class="stat-label">Attendance</div><div class="stat-value green" style="font-size:1.4rem">${s.attendance_pct?.toFixed(1)}%</div></div>
+      <div class="stat-card yellow" style="padding:.9rem"><div class="stat-label">GPA</div><div class="stat-value yellow" style="font-size:1.4rem">${s.gpa?.toFixed(2)}</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;font-size:.85rem;margin-bottom:1rem">
+      <div style="color:var(--text-muted)">📧 ${s.email||'—'}</div><div style="color:var(--text-muted)">📱 ${s.phone||'—'}</div>
+      <div style="color:var(--text-muted)">🏠 Room: ${s.hostel_room||'—'}</div>
+      <div style="color:var(--text-muted)">💰 Fee: <span style="color:${s.fee_status==='Paid'?'var(--accent-green)':'var(--accent-red)'}">${s.fee_status}</span></div>
+      <div style="color:var(--text-muted)">👥 Social: ${s.social_score}/10</div>
+      <div style="color:var(--text-muted)">🏃 Activity: ${s.activity_score}/10</div>
+    </div>
+    ${s.mood_logs?.length?`<div style="margin-bottom:.75rem"><div style="font-size:.8rem;font-weight:700;color:var(--text-secondary);margin-bottom:.4rem">Recent Mood Logs</div>
+      ${s.mood_logs.map(m=>`<div style="font-size:.78rem;padding:.4rem .6rem;background:var(--bg-card);border-radius:6px;margin-bottom:.3rem;color:var(--text-secondary)">${sentimentEmoji(m.sentiment_label)} ${(m.text||'').slice(0,80)}</div>`).join('')}</div>`:''}
+    <div style="display:flex;gap:.5rem;margin-top:1rem">
+      <button class="btn btn-ghost flex-1" onclick="closeModal('studentModal')">Close</button>
+    </div>`;
+}
+</script>
+</body>
+</html>

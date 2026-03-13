@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard – CampusIQ</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js"></script>
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="logo-icon">🎓</div>
+        <span>CampusIQ</span>
+      </div>
+      <div class="sidebar-subtitle">Student Portal</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-title">My Dashboard</div>
+      <div class="nav-item active" data-target="overview"><span class="nav-icon">🏠</span> Overview</div>
+      <div class="nav-item" data-target="wellbeing"><span class="nav-icon">❤️</span> Well-being</div>
+      <div class="nav-item" data-target="academics"><span class="nav-icon">📚</span> Academics</div>
+      <div class="nav-item" data-target="chatbot-section"><span class="nav-icon">💬</span> AI Chatbot</div>
+      <div class="nav-item" data-target="appointments-section"><span class="nav-icon">📅</span> Appointments</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar">AK</div>
+        <div class="user-info">
+          <div class="name">Aarav Kumar</div>
+          <div class="role">Student · CSE · Year 2</div>
+        </div>
+      </div>
+      <div style="margin-top:0.5rem">
+        <a href="index.html" class="btn btn-ghost btn-sm w-full" style="margin-top:0.4rem">← Back to Home</a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <div class="top-bar">
+      <div>
+        <div class="page-title">My Dashboard</div>
+        <div class="page-subtitle" id="greet">Good morning, loading…</div>
+      </div>
+      <div class="top-bar-actions">
+        <span id="current-date" style="font-size:0.8rem;color:var(--text-muted)"></span>
+        <button class="btn btn-primary btn-sm" onclick="openModal('moodModal')">😊 Mood Check-in</button>
+      </div>
+    </div>
+
+    <div class="page-content">
+
+      <!-- OVERVIEW -->
+      <section id="overview" class="page-section">
+        <div class="welcome-banner">
+          <div class="welcome-text">
+            <h2>Welcome back, Aarav! 👋</h2>
+            <p>Your AI well-being score is updated daily. Check in regularly for best results.</p>
+          </div>
+          <div class="welcome-icon animate-float">🎓</div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card blue">
+            <div class="stat-label">My Risk Score</div>
+            <div class="stat-value blue" id="stu-risk-score">—</div>
+            <div class="stat-change" id="stu-risk-level">Loading…</div>
+            <div class="stat-icon">🎯</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-label">Attendance</div>
+            <div class="stat-value green" id="stu-att">—</div>
+            <div class="stat-change up" id="stu-att-status">—</div>
+            <div class="stat-icon">📊</div>
+          </div>
+          <div class="stat-card yellow">
+            <div class="stat-label">GPA</div>
+            <div class="stat-value yellow" id="stu-gpa">—</div>
+            <div class="stat-change" id="stu-gpa-status">—</div>
+            <div class="stat-icon">🏆</div>
+          </div>
+          <div class="stat-card cyan">
+            <div class="stat-label">Activity Score</div>
+            <div class="stat-value cyan" id="stu-activity">—</div>
+            <div class="stat-change" >Campus engagement</div>
+            <div class="stat-icon">🏃</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-header">
+              <div class="section-title"><span class="dot dot-blue"></span> Risk Gauge</div>
+              <span id="risk-badge-display"></span>
+            </div>
+            <div class="gauge-wrap">
+              <div class="gauge-circle">
+                <svg class="gauge-svg" width="140" height="140" viewBox="0 0 140 140">
+                  <circle class="gauge-track" cx="70" cy="70" r="56" />
+                  <circle class="gauge-fill" id="gauge-fill" cx="70" cy="70" r="56" />
+                </svg>
+                <div class="gauge-text">
+                  <div class="gauge-value" id="gauge-val">0</div>
+                  <div class="gauge-label">Risk Score</div>
+                  <div class="gauge-label" id="gauge-risk" style="font-weight:700"></div>
+                </div>
+              </div>
+              <div style="text-align:center;margin-top:0.5rem">
+                <p style="font-size:0.8rem" id="risk-advice">Loading your personalised advice…</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="section-header">
+              <div class="section-title"><span class="dot dot-green"></span> Attendance Trend</div>
+            </div>
+            <div class="chart-container">
+              <canvas id="attChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt-2">
+          <div class="section-header">
+            <div class="section-title"><span class="dot dot-blue"></span> Recommended Resources</div>
+          </div>
+          <div class="grid-3" id="resources-grid">
+            <div class="card" style="background:rgba(79,142,247,0.07);border-color:rgba(79,142,247,0.2)">
+              <span style="font-size:1.5rem">🧑‍⚕️</span>
+              <h4 style="margin-top:0.5rem">Counselling</h4>
+              <p style="font-size:0.8rem;margin:0.4rem 0">Free & confidential sessions with our professional counsellors.</p>
+              <button class="btn btn-primary btn-sm mt-1" onclick="document.querySelector('[data-target=appointments-section]').click()">Book Now</button>
+            </div>
+            <div class="card" style="background:rgba(52,211,153,0.07);border-color:rgba(52,211,153,0.2)">
+              <span style="font-size:1.5rem">🤝</span>
+              <h4 style="margin-top:0.5rem">Peer Mentoring</h4>
+              <p style="font-size:0.8rem;margin:0.4rem 0">Connect with senior students for academic and personal guidance.</p>
+              <button class="btn btn-success btn-sm mt-1">Find Mentor</button>
+            </div>
+            <div class="card" style="background:rgba(167,139,250,0.07);border-color:rgba(167,139,250,0.2)">
+              <span style="font-size:1.5rem">📖</span>
+              <h4 style="margin-top:0.5rem">Academic Support</h4>
+              <p style="font-size:0.8rem;margin:0.4rem 0">Extra tutoring, study groups and exam preparation resources.</p>
+              <button class="btn btn-ghost btn-sm mt-1" style="border-color:rgba(167,139,250,0.4);color:var(--accent-purple)">Explore</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WELL-BEING -->
+      <section id="wellbeing" class="page-section" style="display:none">
+        <h2 class="mb-2">Well-being Tracker</h2>
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-header">
+              <div class="section-title"><span class="dot dot-green"></span> Mood History</div>
+            </div>
+            <div class="chart-container">
+              <canvas id="moodChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-header">
+              <div class="section-title"><span class="dot dot-blue"></span> Today's Check-in</div>
+            </div>
+            <p style="margin-bottom:1rem;font-size:0.85rem">How are you feeling right now?</p>
+            <div class="mood-meter" id="mood-quick">
+              <button class="mood-btn" data-mood="very sad"   title="Very Sad">😢</button>
+              <button class="mood-btn" data-mood="sad"        title="Sad">😕</button>
+              <button class="mood-btn" data-mood="neutral"    title="Okay">😐</button>
+              <button class="mood-btn" data-mood="good"       title="Good">🙂</button>
+              <button class="mood-btn" data-mood="very happy" title="Great">😊</button>
+            </div>
+            <div class="form-group mt-2">
+              <label class="form-label">Tell us more (optional)</label>
+              <textarea id="quick-mood-text" class="form-textarea" rows="3" placeholder="How is your day going? Any stress or worries?"></textarea>
+            </div>
+            <button class="btn btn-primary w-full" onclick="submitQuickMood()">Submit Check-in</button>
+            <div id="mood-result" style="margin-top:1rem;display:none" class="card" style="padding:0.75rem">
+              <div id="mood-result-text"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card mt-2">
+          <div class="section-header">
+            <div class="section-title"><span class="dot dot-yellow"></span> Social & Activity Radar</div>
+          </div>
+          <div class="chart-container">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACADEMICS -->
+      <section id="academics" class="page-section" style="display:none">
+        <h2 class="mb-2">Academic Performance</h2>
+        <div class="stats-grid">
+          <div class="stat-card green">
+            <div class="stat-label">Current GPA</div>
+            <div class="stat-value green" id="acad-gpa">—</div>
+            <div class="stat-icon">🏆</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-label">Attendance %</div>
+            <div class="stat-value blue" id="acad-att">—</div>
+            <div class="stat-icon">📊</div>
+          </div>
+          <div class="stat-card cyan">
+            <div class="stat-label">Branch</div>
+            <div class="stat-value" id="acad-branch" style="font-size:1.2rem;color:var(--accent-cyan)">—</div>
+            <div class="stat-icon">🎓</div>
+          </div>
+          <div class="stat-card yellow">
+            <div class="stat-label">Year</div>
+            <div class="stat-value yellow" id="acad-year">—</div>
+            <div class="stat-icon">📅</div>
+          </div>
+        </div>
+        <div class="grid-2 mt-2">
+          <div class="card">
+            <div class="section-title mb-2"><span class="dot dot-blue"></span> Grade Trend</div>
+            <div class="chart-container">
+              <canvas id="gradeChart"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="section-title mb-2"><span class="dot dot-green"></span> Subject-wise Performance</div>
+            <div class="chart-container">
+              <canvas id="subjectChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHATBOT -->
+      <section id="chatbot-section" class="page-section" style="display:none">
+        <h2 class="mb-1">AI Mental Health Chatbot</h2>
+        <p class="mb-2">Anonymous · Confidential · Available 24/7. Your conversations are never linked to your name.</p>
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">
+              <span class="dot dot-green pulse-dot"></span>
+              CampusIQ AI Assistant — Online
+            </div>
+            <span class="badge badge-low">🔒 Anonymous</span>
+          </div>
+          <div class="chat-container" id="chat-box">
+            <div class="chat-bubble bot">
+              👋 Hi! I'm your confidential campus wellness assistant. You can talk to me about anything — stress, academics, relationships, or just how you're feeling. What's on your mind?
+            </div>
+          </div>
+          <div class="chat-input-row">
+            <input type="text" class="form-input" id="chat-input"
+              placeholder="Type your message… (e.g. I'm feeling stressed about exams)"
+              onkeydown="if(event.key==='Enter')sendChat()" />
+            <button class="btn btn-primary" onclick="sendChat()">Send 💬</button>
+          </div>
+          <div style="margin-top:0.75rem;padding:0.6rem;background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.15);border-radius:8px;font-size:0.75rem;color:var(--text-secondary)">
+            🆘 <strong>Emergency:</strong> If you are in immediate danger, call the National Helpline: <strong>iCall – 9152987821</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- APPOINTMENTS -->
+      <section id="appointments-section" class="page-section" style="display:none">
+        <h2 class="mb-2">Book a Counsellor Appointment</h2>
+        <div class="grid-2">
+          <div class="card">
+            <div class="section-title mb-2"><span class="dot dot-blue"></span> New Appointment</div>
+            <div class="form-group">
+              <label class="form-label">Preferred Date</label>
+              <input type="date" id="appt-date" class="form-input" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Time Slot</label>
+              <select id="appt-slot" class="form-select">
+                <option>09:00 AM</option><option>10:00 AM</option>
+                <option>11:00 AM</option><option>02:00 PM</option>
+                <option>03:00 PM</option><option>04:00 PM</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Reason</label>
+              <select id="appt-reason" class="form-select">
+                <option>Academic stress</option>
+                <option>Anxiety & mental health</option>
+                <option>Family issues</option>
+                <option>Career guidance</option>
+                <option>General well-being</option>
+                <option>Relationship issues</option>
+              </select>
+            </div>
+            <button class="btn btn-primary w-full" onclick="bookAppointment()">📅 Book Appointment</button>
+          </div>
+          <div class="card">
+            <div class="section-title mb-2"><span class="dot dot-green"></span> My Appointments</div>
+            <div id="my-appointments">
+              <div class="loading-state"><div class="spinner"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- end page-content -->
+  </main>
+</div>
+
+<!-- Mood Check-in Modal -->
+<div class="modal-overlay" id="moodModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>😊 Daily Mood Check-in</h3>
+      <button class="modal-close" onclick="closeModal('moodModal')">✕</button>
+    </div>
+    <p class="mb-2">Share how you're feeling today. This helps us support you better.</p>
+    <div class="mood-meter" id="modal-mood">
+      <button class="mood-btn" data-mood="very sad" title="Very sad">😢</button>
+      <button class="mood-btn" data-mood="stressed" title="Stressed">😰</button>
+      <button class="mood-btn" data-mood="neutral"  title="Okay">😐</button>
+      <button class="mood-btn" data-mood="good"     title="Good">🙂</button>
+      <button class="mood-btn" data-mood="great"    title="Great">😊</button>
+    </div>
+    <div class="form-group mt-2">
+      <label class="form-label">Any thoughts to share?</label>
+      <textarea id="modal-mood-text" class="form-textarea" rows="3"
+        placeholder="You don't have to share anything specific. Even 'I feel tired' helps us understand."></textarea>
+    </div>
+    <div style="display:flex;gap:0.75rem">
+      <button class="btn btn-ghost flex-1" onclick="closeModal('moodModal')">Skip</button>
+      <button class="btn btn-primary flex-1" onclick="submitModalMood()">Submit ✓</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STUDENT_ID = 1; // demo student
+
+// ── Init ─────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+  // Greeting
+  const h = new Date().getHours();
+  document.getElementById('greet').textContent =
+    `${h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'}, Aarav!`;
+  document.getElementById('current-date').textContent =
+    new Date().toLocaleDateString('en-IN', { weekday:'long', day:'2-digit', month:'long', year:'numeric' });
+
+  // Set tomorrow as default date for appointments
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+  document.getElementById('appt-date').value = tomorrow.toISOString().split('T')[0];
+
+  initSidebarNav();
+  await loadStudentData();
+  drawAttendanceChart();
+  drawMoodChart();
+  drawRadarChart();
+  drawGradeChart();
+  drawSubjectChart();
+  loadMyAppointments();
+
+  // Mood buttons
+  document.querySelectorAll('.mood-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      this.closest('.mood-meter').querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+});
+
+// ── Load Student ─────────────────────────────────────────────
+let studentData = null;
+async function loadStudentData() {
+  const data = await fetchAPI(`/students/${STUDENT_ID}`);
+  if (!data) return useFallback();
+  studentData = data;
+
+  animateCount(document.getElementById('stu-risk-score'), data.risk_score, '', 1200);
+  document.getElementById('stu-risk-level').innerHTML = `${riskBadge(data.risk_level)}`;
+  document.getElementById('risk-badge-display').innerHTML = riskBadge(data.risk_level);
+
+  animateCount(document.getElementById('stu-att'), data.attendance_pct, '%');
+  document.getElementById('stu-att-status').textContent =
+    data.attendance_pct >= 75 ? '✅ Above minimum' : '⚠️ Below 75% threshold';
+  document.getElementById('stu-att-status').className =
+    `stat-change ${data.attendance_pct >= 75 ? 'up' : 'down'}`;
+
+  animateCount(document.getElementById('stu-gpa'), data.gpa, '');
+  document.getElementById('stu-gpa-status').textContent =
+    data.gpa >= 7 ? '✅ On track' : '⚠️ Needs improvement';
+
+  animateCount(document.getElementById('stu-activity'), data.activity_score, '/10');
+
+  // Gauge
+  setTimeout(() => {
+    setGauge(
+      document.getElementById('gauge-fill'),
+      document.querySelector('.gauge-text'),
+      data.risk_score, data.risk_level
+    );
+  }, 300);
+
+  document.getElementById('risk-advice').textContent = riskAdvice(data.risk_level, data.attendance_pct);
+
+  // Academics section
+  document.getElementById('acad-gpa').textContent    = data.gpa?.toFixed(2);
+  document.getElementById('acad-att').textContent    = data.attendance_pct?.toFixed(1) + '%';
+  document.getElementById('acad-branch').textContent = data.branch;
+  document.getElementById('acad-year').textContent   = 'Year ' + data.year;
+}
+
+function useFallback() {
+  // Use static data if backend not running
+  const d = {risk_score:42, risk_level:'Medium', attendance_pct:71.5,
+              gpa:6.8, activity_score:4.5, branch:'CSE', year:2};
+  animateCount(document.getElementById('stu-risk-score'), d.risk_score);
+  document.getElementById('stu-risk-level').innerHTML = riskBadge(d.risk_level);
+  document.getElementById('risk-badge-display').innerHTML = riskBadge(d.risk_level);
+  animateCount(document.getElementById('stu-att'), d.attendance_pct, '%');
+  animateCount(document.getElementById('stu-gpa'), d.gpa);
+  animateCount(document.getElementById('stu-activity'), d.activity_score, '/10');
+  setTimeout(() => setGauge(document.getElementById('gauge-fill'), document.querySelector('.gauge-text'), d.risk_score, d.risk_level), 300);
+  document.getElementById('risk-advice').textContent = riskAdvice(d.risk_level, d.attendance_pct);
+  document.getElementById('acad-gpa').textContent = d.gpa;
+  document.getElementById('acad-att').textContent = d.attendance_pct + '%';
+  document.getElementById('acad-branch').textContent = d.branch;
+  document.getElementById('acad-year').textContent = 'Year ' + d.year;
+}
+
+function riskAdvice(level, att) {
+  if (level === 'Critical') return '⚠️ High risk detected. Please speak with a counsellor as soon as possible.';
+  if (level === 'High')     return '⚠️ Some risk factors identified. Consider booking a counselling session.';
+  if (level === 'Medium')   return att < 75
+    ? '📉 Your attendance is below 75% — try to attend more classes.'
+    : '💡 Maintain your current routine and stay socially engaged.';
+  return '✅ You\'re doing well! Keep attending classes and staying involved in campus activities.';
+}
+
+// ── Charts ───────────────────────────────────────────────────
+function drawAttendanceChart() {
+  const labels = ['Jan W1','Jan W2','Feb W1','Feb W2','Mar W1','Mar W2','Mar W3'];
+  const values = [82, 75, 68, 71, 74, 78, 70];
+  new Chart(document.getElementById('attChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Attendance %',
+        data: values,
+        borderColor: '#4f8ef7',
+        backgroundColor: 'rgba(79,142,247,0.08)',
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: '#4f8ef7',
+        pointRadius: 5,
+      }]
+    },
+    options: { ...CHART_DEFAULTS,
+      plugins: { ...CHART_DEFAULTS.plugins, legend: { display: false } },
+      scales: { ...CHART_DEFAULTS.scales, y: { ...CHART_DEFAULTS.scales.y, min:0, max:100 } }
+    }
+  });
+}
+
+function drawMoodChart() {
+  const labels = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const data = [-1, -2, 0, 1, 2, 1, -1];
+  new Chart(document.getElementById('moodChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Mood Score',
+        data,
+        backgroundColor: data.map(v => v >= 0 ? 'rgba(52,211,153,0.6)' : 'rgba(239,68,68,0.6)'),
+        borderRadius: 6,
+      }]
+    },
+    options: { ...CHART_DEFAULTS,
+      plugins: { ...CHART_DEFAULTS.plugins, legend: { display: false } },
+      scales: { ...CHART_DEFAULTS.scales, y: { ...CHART_DEFAULTS.scales.y, min: -5, max: 5,
+        ticks: { ...CHART_DEFAULTS.scales.y.ticks,
+          callback: v => v > 0 ? `+${v}` : v
+        }
+      }}
+    }
+  });
+}
+
+function drawRadarChart() {
+  new Chart(document.getElementById('radarChart'), {
+    type: 'radar',
+    data: {
+      labels: ['Attendance','Academic','Social','Activities','Mental Health','Sleep Quality'],
+      datasets: [{
+        label: 'My Scores',
+        data: [72, 68, 55, 45, 60, 70],
+        borderColor: '#4f8ef7',
+        backgroundColor: 'rgba(79,142,247,0.12)',
+        pointBackgroundColor: '#4f8ef7',
+      },{
+        label: 'Campus Avg',
+        data: [75, 70, 65, 58, 65, 72],
+        borderColor: '#a78bfa',
+        backgroundColor: 'rgba(167,139,250,0.08)',
+        borderDash: [4,4],
+        pointBackgroundColor: '#a78bfa',
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color:'#94a3b8', font:{ family:'Inter' }}}},
+      scales: { r: {
+        grid: { color:'rgba(255,255,255,0.06)' },
+        angleLines: { color: 'rgba(255,255,255,0.06)' },
+        ticks: { color:'#475569', backdropColor:'transparent', font:{ family:'Inter' }},
+        pointLabels: { color:'#94a3b8', font:{ family:'Inter', size:12 }}
+      }}
+    }
+  });
+}
+
+function drawGradeChart() {
+  new Chart(document.getElementById('gradeChart'), {
+    type: 'line',
+    data: {
+      labels: ['Sem 1','Sem 2','Sem 3','Sem 4'],
+      datasets: [{
+        label: 'GPA',
+        data: [7.8, 7.2, 6.9, 6.8],
+        borderColor: '#34d399',
+        backgroundColor: 'rgba(52,211,153,0.08)',
+        fill: true, tension: 0.4,
+        pointBackgroundColor: '#34d399',
+      }]
+    },
+    options: { ...CHART_DEFAULTS,
+      plugins: { ...CHART_DEFAULTS.plugins, legend: { display: false } },
+      scales: { ...CHART_DEFAULTS.scales, y: { ...CHART_DEFAULTS.scales.y, min:0, max:10 } }
+    }
+  });
+}
+
+function drawSubjectChart() {
+  new Chart(document.getElementById('subjectChart'), {
+    type: 'bar',
+    data: {
+      labels: ['DSA','OS','DBMS','CN','Math','ML'],
+      datasets: [{
+        label: 'Marks (%)',
+        data: [78, 65, 82, 70, 55, 88],
+        backgroundColor: ['#4f8ef7','#a78bfa','#34d399','#22d3ee','#f87171','#fbbf24'],
+        borderRadius: 6,
+      }]
+    },
+    options: { ...CHART_DEFAULTS,
+      plugins: { ...CHART_DEFAULTS.plugins, legend: { display: false } },
+      scales: { ...CHART_DEFAULTS.scales, y: { ...CHART_DEFAULTS.scales.y, min:0, max:100 } }
+    }
+  });
+}
+
+// ── Chatbot ──────────────────────────────────────────────────
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  const box = document.getElementById('chat-box');
+
+  const userBubble = document.createElement('div');
+  userBubble.className = 'chat-bubble user';
+  userBubble.textContent = msg;
+  box.appendChild(userBubble);
+  input.value = '';
+  box.scrollTop = box.scrollHeight;
+
+  const typing = document.createElement('div');
+  typing.className = 'chat-bubble bot';
+  typing.innerHTML = '<span class="pulse-dot" style="display:inline-block;width:6px;height:6px;background:var(--accent-blue);border-radius:50;margin-right:6px"></span> Typing…';
+  box.appendChild(typing);
+  box.scrollTop = box.scrollHeight;
+
+  const res = await fetchAPI('/chat', { method:'POST', body: JSON.stringify({ message: msg }) });
+  typing.remove();
+
+  const botBubble = document.createElement('div');
+  botBubble.className = `chat-bubble bot${res?.crisis ? ' crisis' : ''}`;
+  botBubble.textContent = res?.reply
+    || 'I\'m here to support you. Please don\'t hesitate to reach out to a counsellor.';
+  box.appendChild(botBubble);
+  box.scrollTop = box.scrollHeight;
+
+  if (res?.crisis) {
+    showToast('⚠️ Crisis support resources are visible above.', 'error');
+  }
+}
+
+// ── Mood Submit ──────────────────────────────────────────────
+async function submitQuickMood() {
+  const sel = document.querySelector('#mood-quick .mood-btn.active');
+  const text = document.getElementById('quick-mood-text').value || (sel ? sel.getAttribute('data-mood') : 'neutral');
+  const res = await fetchAPI('/mood', { method:'POST', body: JSON.stringify({ student_id: STUDENT_ID, text }) });
+  const div = document.getElementById('mood-result');
+  div.style.display = 'block';
+  document.getElementById('mood-result-text').innerHTML =
+    `<strong>Sentiment: ${sentimentEmoji(res?.label)} ${res?.label || 'Neutral'}</strong>
+     <p style="font-size:0.8rem;margin-top:0.4rem">${res?.crisis ? '⚠️ A counsellor has been notified.' : 'Thanks for checking in! Keep it up.'}</p>`;
+  showToast('Mood check-in submitted!', 'success');
+}
+
+async function submitModalMood() {
+  const text = document.getElementById('modal-mood-text').value || 'neutral';
+  await fetchAPI('/mood', { method:'POST', body: JSON.stringify({ student_id: STUDENT_ID, text }) });
+  closeModal('moodModal');
+  showToast('Mood check-in recorded! 😊', 'success');
+}
+
+// ── Appointments ─────────────────────────────────────────────
+async function loadMyAppointments() {
+  const data = await fetchAPI('/appointments');
+  const el = document.getElementById('my-appointments');
+  if (!data || !data.length) {
+    el.innerHTML = '<p style="color:var(--text-muted);font-size:0.85rem">No appointments yet.</p>';
+    return;
+  }
+  const mine = data.filter(a => a.student_id === STUDENT_ID).slice(0,5);
+  if (!mine.length) {
+    el.innerHTML = '<p style="color:var(--text-muted);font-size:0.85rem">No appointments booked yet.</p>';
+    return;
+  }
+  el.innerHTML = mine.map(a => `
+    <div class="alert-item" style="margin-bottom:0.5rem">
+      <div>
+        <div class="alert-name">📅 ${fmtDate(a.date)} · ${a.time_slot}</div>
+        <div class="alert-msg">${a.reason}</div>
+      </div>
+      <div class="alert-actions">${riskBadge(a.status === 'Confirmed' ? 'Low' : a.status === 'Pending' ? 'Medium' : 'Low')}</div>
+    </div>`).join('');
+}
+
+async function bookAppointment() {
+  const date   = document.getElementById('appt-date').value;
+  const slot   = document.getElementById('appt-slot').value;
+  const reason = document.getElementById('appt-reason').value;
+  if (!date) { showToast('Please select a date', 'error'); return; }
+  const res = await fetchAPI('/appointments', {
+    method:'POST',
+    body: JSON.stringify({ student_id: STUDENT_ID, student_name:'Aarav Kumar', date, time_slot: slot, reason })
+  });
+  if (res?.success) {
+    showToast('Appointment booked successfully! ✅', 'success');
+    loadMyAppointments();
+  } else {
+    showToast('Booking failed — is the server running?', 'error');
+  }
+}
+</script>
+</body>
+</html>
